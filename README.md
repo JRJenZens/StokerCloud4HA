@@ -20,6 +20,14 @@ Ved manuel installation henter du **Source code (zip)** fra [udgivelsen](https:/
 
 Dette er et uafhængigt projekt. Alle er velkomne til at hente, installere og bruge integrationen.
 
+## Betjeningspanelet Fyr
+
+Se drift og alarm, sammenhold kedeltemperatur og iltniveau med deres ønskede værdier, og følg pilleforbruget. Dashboardet tilpasser sig telefon og computer og kan bruges med læseadgang.
+
+![Fyr-dashboard i Home Assistant](docs/images/fyr-overblik.jpg)
+
+**[Hent betjeningspanelet som YAML](https://raw.githubusercontent.com/JRJenZens/StokerCloud4HA/main/dashboards/fyr.yaml)** · [Installation og billeder fra mobil og computer](dashboards/README.md)
+
 ## Hvilke værdier vises?
 
 Integrationen spørger samlet efter målingerne hvert 30. sekund. Den tilføjer en sensor første gang styringen leverer en gyldig værdi. Et midlertidigt manglende felt bliver utilgængeligt uden at de andre målinger forsvinder. Ved offlineanlæg eller forbindelsesfejl bliver de seneste værdier utilgængelige i Home Assistant.

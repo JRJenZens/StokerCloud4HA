@@ -1,0 +1,336 @@
+# Fyr · StokerCloud4HA
+# Erstat 12345 med dit serienummer. Sammenhold ID'erne nedenfor med dine
+# entiteter i Home Assistant. Ved egne eller engelske navne retter du højre side.
+# Behold &navn og *navn. Home Assistant udfolder henvisningerne ved import.
+# Tilpas modellinjen. Installation og billeder findes i dashboards/README.md.
+button_card_templates:
+  fyr_anlaeg:
+    variables:
+      model: NBE · BLACKSTAR 16 kW
+      drift: &drift binary_sensor.blackstar_12345_i_drift
+      alarm: &alarm binary_sensor.blackstar_12345_alarm
+      kedel: &kedel sensor.blackstar_12345_kedeltemperatur
+      kedelmaal: &kedelmaal sensor.blackstar_12345_kedeltemperatur_onsket
+      effekt: &effekt sensor.blackstar_12345_effekt
+      ydelse: &ydelse sensor.blackstar_12345_ydelse
+      ilt: &ilt sensor.blackstar_12345_iltniveau
+      iltmaal: &iltmaal sensor.blackstar_12345_iltniveau_onsket
+      magasin: &magasin sensor.blackstar_12345_magasinindhold
+      dogn: &dogn sensor.blackstar_12345_dognforbrug
+      snegl: &snegl sensor.blackstar_12345_sneglens_ydelse
+      samlet: &samlet sensor.blackstar_12345_samlet_pilleforbrug
+      skakt: &skakt sensor.blackstar_12345_skakttemperatur
+      rog: &rog sensor.blackstar_12345_rogtemperatur
+      ekstern: &ekstern sensor.blackstar_12345_ekstern_temperatur
+      lys: &lys sensor.blackstar_12345_fotocelle
+  fyr_maaling:
+    show_icon: true
+    show_name: true
+    show_state: false
+    tap_action:
+      action: more-info
+    hold_action:
+      action: none
+    styles:
+      card:
+        - border-radius: 17px
+        - padding: 14px 15px 13px
+        - min-height: 94px
+        - box-shadow: none
+        - border: 1px solid color-mix(in srgb, var(--primary-text-color) 12%, transparent)
+        - background: linear-gradient(145deg, color-mix(in srgb, var(--fyr-accent) 6%, var(--card-background-color)), var(--card-background-color) 72%)
+        - --fyr-accent: '[[[ return variables.accent; ]]]'
+      grid:
+        - grid-template-areas: '"i n" "reading reading"'
+        - grid-template-columns: 24px minmax(0,1fr)
+        - grid-template-rows: 24px auto
+        - column-gap: 8px
+        - row-gap: 9px
+      img_cell:
+        - width: 24px
+        - height: 24px
+        - border-radius: 8px
+        - background: color-mix(in srgb,var(--fyr-accent) 13%,transparent)
+      icon:
+        - width: 15px
+        - color: var(--fyr-accent)
+      name:
+        - justify-self: start
+        - font-size: clamp(12px,1.3vw,14px)
+        - font-weight: '550'
+        - color: var(--secondary-text-color)
+        - text-align: left
+        - white-space: normal
+        - line-height: '1.12'
+      custom_fields:
+        reading:
+          - justify-self: start
+          - font-size: clamp(24px,3.4vw,31px)
+          - line-height: '1'
+          - font-weight: '650'
+          - font-variant-numeric: tabular-nums
+          - letter-spacing: -1.1px
+          - color: var(--primary-text-color)
+    custom_fields:
+      reading: |-
+        [[[
+          const value = entity?.state;
+          if (value == null || value === '' || !Number.isFinite(Number(value))) {
+            return '<span class="missing">Utilgængelig</span>';
+          }
+          const number = new Intl.NumberFormat('da-DK', {maximumFractionDigits: 2}).format(Number(value));
+          return number + ' <small>' + (entity.attributes.unit_of_measurement || '') + '</small>';
+        ]]]
+    extra_styles: |-
+      small {font-size: .48em; letter-spacing: 0; font-weight: 500; color: var(--secondary-text-color)}
+      .missing {font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--secondary-text-color)}
+views:
+  - type: sections
+    title: Fyr
+    max_columns: 2
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:button-card
+            entity: *drift
+            triggers_update:
+              - *alarm
+              - *kedel
+              - *kedelmaal
+            show_icon: false
+            tap_action:
+              action: more-info
+            hold_action:
+              action: none
+            grid_options:
+              columns: full
+              rows: auto
+            name: |-
+              [[[
+                if (states[variables.alarm]?.state === 'on') return 'Alarm på fyret';
+                if (entity?.state === 'on') return 'Fyret er i drift';
+                if (entity?.state === 'off') return 'Fyret er stoppet';
+                return 'Driftsstatus ukendt';
+              ]]]
+            custom_fields:
+              model: '[[[ return variables.model; ]]]'
+              temps: |-
+                [[[
+                  function temperature(id) {
+                    const value = states[id]?.state;
+                    if (!value || !Number.isFinite(Number(value))) return '—';
+                    return new Intl.NumberFormat('da-DK', {maximumFractionDigits: 1}).format(Number(value)) + ' °C';
+                  }
+                  return `<div class="temp-row">
+                    <div><label>Kedeltemperatur</label><b>${temperature(variables.kedel)}</b></div>
+                    <div><label>Ønsket</label><b>${temperature(variables.kedelmaal)}</b></div>
+                  </div>`;
+                ]]]
+              alarm: |-
+                [[[
+                  const alarm = states[variables.alarm]?.state;
+                  if (alarm === 'off') return '<span class="pill ok">Ingen alarm</span>';
+                  if (alarm === 'on') return '<span class="pill alert">Aktiv alarm</span>';
+                  return '<span class="pill unknown">Alarmstatus ukendt</span>';
+                ]]]
+            styles:
+              card:
+                - border-radius: 22px
+                - padding: 20px 24px
+                - background: linear-gradient(115deg,#11273b 0%,#102439 50%,#122133 100%)
+                - color: '#fff'
+                - border: '1px solid #293d50'
+                - text-align: left
+                - box-shadow: none
+                - isolation: isolate
+                - overflow: hidden
+              grid:
+                - grid-template-areas: '"model" "n" "temps" "alarm"'
+                - grid-template-columns: 1fr
+                - grid-template-rows: auto auto auto auto
+                - justify-items: start
+                - position: relative
+                - z-index: '1'
+              name:
+                - justify-self: start
+                - font-size: clamp(24px,3.5vw,36px)
+                - font-weight: '700'
+                - letter-spacing: -.9px
+                - line-height: '1.15'
+                - margin: 4px 0 12px
+                - color: '#f8fbff'
+              custom_fields:
+                model:
+                  - font-size: 10px
+                  - font-weight: '700'
+                  - letter-spacing: 1.7px
+                  - color: '#a9c5d9'
+                temps:
+                  - text-align: left
+                alarm:
+                  - margin: 12px 0 0
+            extra_styles: |-
+              ha-card::before{content:'';position:absolute;inset:auto 0 0 auto;height:100%;width:auto;aspect-ratio:1.56;max-width:43%;background-image:url('https://raw.githubusercontent.com/JRJenZens/StokerCloud4HA/d0b9117dd95e8f19a06f50c25f47dea5ba3cea14/docs/images/stokercloud4ha.webp');background-repeat:no-repeat;background-size:auto 121%;background-position:100% 53%;mask-image:linear-gradient(90deg,transparent 0%,black 31%);pointer-events:none;z-index:0}
+              .temp-row{display:flex;gap:14px;align-items:center}
+              .temp-row>div+div{padding-left:14px;border-left:1px solid #486077}
+              .temp-row label{display:block;color:#aac0d1;font-size:12px;line-height:1.2}
+              .temp-row b{display:block;margin-top:3px;color:#fff4e9;font-size:23px;line-height:1;font-weight:650;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+              .temp-row>div+div b{color:#e2edf5}
+              .pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:600;line-height:1.2}
+              .pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+              .ok{background:#193e42;color:#a6e3d6}
+              .alert{background:#702e2b;color:#ffe1d8}
+              .unknown{background:#354353;color:#ecf0f3}
+              @media(max-width:600px){ha-card::before{width:37%;background-position:81% 50%;background-size:auto 97%;opacity:.85}
+              ha-card{padding:18px!important}}
+            template: fyr_anlaeg
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Forbrænding
+            icon: mdi:fire
+            grid_options:
+              columns: full
+              rows: auto
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *effekt
+            name: Effekt
+            icon: mdi:flash
+            variables:
+              accent: '#d58a45'
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *ydelse
+            name: Ydelse
+            icon: mdi:gauge
+            variables:
+              accent: '#d58a45'
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *ilt
+            name: Iltniveau
+            icon: mdi:molecule
+            variables:
+              accent: '#d58a45'
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *iltmaal
+            name: Ønsket iltniveau
+            icon: mdi:target
+            variables:
+              accent: '#d58a45'
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Træpiller
+            icon: mdi:sprout
+            grid_options:
+              columns: full
+              rows: auto
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *magasin
+            name: Magasinindhold
+            icon: mdi:silo
+            variables:
+              accent: '#399da1'
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *dogn
+            name: Døgnforbrug
+            icon: mdi:calendar-today
+            variables:
+              accent: '#399da1'
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *snegl
+            name: Sneglens ydelse
+            icon: mdi:rotate-right
+            variables:
+              accent: '#399da1'
+          - type: custom:button-card
+            template: fyr_maaling
+            grid_options:
+              columns: 6
+              rows: auto
+            entity: *samlet
+            name: Samlet forbrug
+            icon: mdi:counter
+            variables:
+              accent: '#399da1'
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Følere
+            icon: mdi:thermometer-lines
+            grid_options:
+              columns: full
+              rows: auto
+          - type: entities
+            show_header_toggle: false
+            state_color: false
+            entities:
+              - entity: *skakt
+                name: Skakttemperatur
+                icon: mdi:thermometer
+              - entity: *rog
+                name: Røgtemperatur
+                icon: mdi:smoke
+              - entity: *ekstern
+                name: Ekstern temperatur
+                icon: mdi:thermometer-lines
+              - entity: *lys
+                name: Fotocelle
+                icon: mdi:brightness-6
+            grid_options:
+              columns: full
+              rows: auto
+            card_mod:
+              style: ha-card {border-radius:17px; box-shadow:none; border:1px solid color-mix(in srgb,var(--primary-text-color) 12%,transparent); overflow:hidden;}
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Kedeltemperatur · 6 timer
+            icon: mdi:chart-line
+            grid_options:
+              columns: full
+              rows: auto
+          - type: history-graph
+            hours_to_show: 6
+            entities:
+              - entity: *kedel
+                name: Kedel
+              - entity: *kedelmaal
+                name: Ønsket
+            grid_options:
+              columns: full
+              rows: auto
+            card_mod:
+              style: ha-card {border-radius:17px; box-shadow:none; border:1px solid color-mix(in srgb,var(--primary-text-color) 12%,transparent); overflow:hidden;}

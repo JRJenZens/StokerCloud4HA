@@ -56,7 +56,7 @@
         "name": "Boiler temperature"
       },
       "target": {
-        "name": "Boiler target temperature"
+        "name": "Boiler temperature (target)"
       },
       "flue": {
         "name": "Flue temperature"
@@ -74,7 +74,7 @@
         "name": "Hot water temperature"
       },
       "dhw_target": {
-        "name": "Hot water target"
+        "name": "Hot water temperature (target)"
       },
       "power": {
         "name": "Heat output"
@@ -86,22 +86,22 @@
         "name": "Photocell"
       },
       "oxygen": {
-        "name": "Measured oxygen"
+        "name": "Oxygen level"
       },
       "oxygen_target": {
-        "name": "Target oxygen"
+        "name": "Oxygen level (target)"
       },
       "flow": {
         "name": "Water flow"
       },
       "hopper": {
-        "name": "Reported hopper content"
+        "name": "Hopper content"
       },
       "auger": {
         "name": "Auger calibration"
       },
       "consumption_day": {
-        "name": "Controller daily consumption"
+        "name": "Daily consumption"
       },
       "consumption_total": {
         "name": "Total pellet consumption"

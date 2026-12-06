@@ -8,7 +8,7 @@ Selvstændig Home Assistant-integration til NBE Blackstar via StokerClouds V2-gr
 2. Genstart Home Assistant. Åbn **Indstillinger → Enheder og tjenester → Tilføj integration → StokerCloud4HA**.
 3. Indtast fyrstyringens serienummer og dit StokerCloud-brugernavn. For gæsteadgang kan du lade adgangskoden være tom. Med et ejerlogin kan du indtaste adgangskoden og vælge **Aktivér betjening**. Du kan også gøre det senere via **Omkonfigurer**.
 4. Vælg **Varmtvandsbeholder tilsluttet**, hvis fyrstyringen er koblet til en beholder. **Vis driftskode under Diagnostik** er valgfri. Begge valg kan ændres senere med tandhjulet på integrationssiden.
-5. Åbn enheden **Blackstar <serienummer>**. Sammenhold **I drift**, **Røgtemperatur**, **Ønsket kedeltemperatur** og **Sneglens ydelse** med StokerCloud. Diagnosesensoren **StokerCloud-adgang** viser, hvad serveren meldte ved login.
+5. Åbn enheden **Blackstar <serienummer>**. Sammenhold **I drift**, **Røgtemperatur**, **Kedeltemperatur (ønsket)** og **Sneglens ydelse** med StokerCloud. Diagnosesensoren **StokerCloud-adgang** viser, hvad serveren meldte ved login.
 
 Ved manuel installation henter du **Source code (zip)** fra [udgivelsen](https://github.com/JRJenZens/StokerCloud4HA/releases/latest). Kopiér mappen `custom_components/stokercloud4ha` til `/config/custom_components/stokercloud4ha` på Home Assistant, og fortsæt fra trin 2.
 
@@ -20,7 +20,7 @@ Integrationen spørger samlet efter målingerne hvert 30. sekund. Den tilføjer 
 
 - Kedlens temperatur og mål, røg-, skakt-, retur-, ekstern- og varmtvandstemperatur, ønsket varmtvandstemperatur og vandflow.
 - Ydelse i kW og procent, faktisk og ønsket ilt, fotocelle, driftskode, drift og alarm.
-- Rapporteret magasinindhold, sneglens ydelse i gram pr. seks minutter, styringens døgnforbrug, samlet pilleforbrug og forbrug pr. m².
+- Magasinindhold, sneglens ydelse i gram pr. seks minutter, styringens døgnforbrug, samlet pilleforbrug og forbrug pr. m².
 
 Nye installationer opretter kun de to beholdersensorer, hvis varmtvandsbeholder er valgt. Ved opgradering beholder eksisterende installationer deres beholdersensorer, indtil valget ændres. Fravælger du dem senere, deaktiveres de med deres eksisterende entitets-id, så tilvalg kan gendanne dem. Driftskoden er skjult som standard. **I drift** og **Alarm** vises uafhængigt af disse valg.
 

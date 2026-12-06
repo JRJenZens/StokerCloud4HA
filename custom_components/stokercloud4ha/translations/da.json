@@ -56,7 +56,7 @@
         "name": "Kedeltemperatur"
       },
       "target": {
-        "name": "Ønsket kedeltemperatur"
+        "name": "Kedeltemperatur (ønsket)"
       },
       "flue": {
         "name": "Røgtemperatur"
@@ -74,7 +74,7 @@
         "name": "Varmtvandstemperatur"
       },
       "dhw_target": {
-        "name": "Ønsket varmtvandstemperatur"
+        "name": "Varmtvandstemperatur (ønsket)"
       },
       "power": {
         "name": "Effekt"
@@ -86,22 +86,22 @@
         "name": "Fotocelle"
       },
       "oxygen": {
-        "name": "Aktuelt iltniveau"
+        "name": "Iltniveau"
       },
       "oxygen_target": {
-        "name": "Ønsket iltniveau"
+        "name": "Iltniveau (ønsket)"
       },
       "flow": {
         "name": "Vandflow"
       },
       "hopper": {
-        "name": "Rapporteret magasinindhold"
+        "name": "Magasinindhold"
       },
       "auger": {
         "name": "Sneglens ydelse"
       },
       "consumption_day": {
-        "name": "Døgnforbrug fra styringen"
+        "name": "Døgnforbrug"
       },
       "consumption_total": {
         "name": "Samlet pilleforbrug"

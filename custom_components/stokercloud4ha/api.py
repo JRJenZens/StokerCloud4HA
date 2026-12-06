@@ -81,7 +81,8 @@ class StokerCloud:
             auth["password"] = self._password
         self._token = None
         self.scope = "unknown"
-        reply = await self._request("POST", "login.php", params=auth)
+        method = "POST" if self._password else "GET"
+        reply = await self._request(method, "login.php", params=auth)
         token = reply.get("token")
         if str(reply.get("status", "0")) != "0" or not isinstance(token, str) or not token.strip():
             raise LoginError("Kontrollér brugernavn og adgangskode.")

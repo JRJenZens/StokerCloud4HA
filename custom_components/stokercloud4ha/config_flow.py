@@ -31,6 +31,7 @@ class StokerCloudFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if submitted is not None:
             data = dict(submitted)
+            data.setdefault(CONF_WRITES, False)
             data[CONF_SERIAL] = data[CONF_SERIAL].strip()
             data[CONF_USERNAME] = data[CONF_USERNAME].strip()
             if entry and data[CONF_SERIAL] != entry.unique_id:
@@ -63,9 +64,12 @@ class StokerCloudFlow(config_entries.ConfigFlow, domain=DOMAIN):
             defaults = data
         schema = vol.Schema({
             vol.Required(CONF_SERIAL, default=defaults.get(CONF_SERIAL, "")): str,
-            vol.Required(CONF_USERNAME, default=defaults.get(CONF_USERNAME, "")): str,
+            vol.Required(CONF_USERNAME, default=defaults.get(CONF_USERNAME, "")): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.TEXT, autocomplete="off")),
             vol.Optional(CONF_PASSWORD): TextSelector(
                 TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-            vol.Required(CONF_WRITES, default=defaults.get(CONF_WRITES, False)): bool,
+            vol.Optional(CONF_WRITES, default=False, description={
+                "suggested_value": defaults.get(CONF_WRITES, False),
+            }): bool,
         })
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)

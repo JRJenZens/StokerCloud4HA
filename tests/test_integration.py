@@ -70,6 +70,7 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
 
         app = web.Application()
         app.router.add_post("/login.php", self.login)
+        app.router.add_get("/login.php", self.login)
         app.router.add_get("/controllerdata2.php", self.read)
         app.router.add_post("/updatevalue.php", self.write)
         self.server = TestServer(app)
@@ -161,6 +162,20 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
         self.payload["notconnected"] = 1
         await entry.runtime_data.async_refresh()
         self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "running")).state, "unavailable")
+        self.assertEqual(self.writes, [])
+
+    async def test_guest_form_accepts_only_visible_required_fields(self):
+        import voluptuous as vol
+
+        flow = self.hass.config_entries.flow
+        form = await flow.async_init("stokercloud4ha", context={"source": "user"})
+        required = {str(k) for k in form["data_schema"].schema if isinstance(k, vol.Required)}
+        self.assertEqual(required, {"serial", "username"})
+        result = await flow.async_configure(form["flow_id"], {"serial": SERIAL, "username": "fixture"})
+        self.assertEqual(result["type"], "create_entry")
+        await self.hass.async_block_till_done()
+        self.assertFalse(result["result"].runtime_data.enable_controls)
+        self.assertIsNone(self.entity("button", "start"))
         self.assertEqual(self.writes, [])
 
     async def test_setup_checks_credentials_scope_and_identity(self):

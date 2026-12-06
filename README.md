@@ -1,4 +1,4 @@
-# StokerCloud4HA 0.1.0
+# StokerCloud4HA
 
 Selvstændig Home Assistant-integration til NBE Blackstar via StokerClouds V2-grænseflade. Udviklet med V10.0527 som mål. Integrationsdomænet er `stokercloud4ha`, så den kan køre samtidig med NBE Stoker Cloud og StokerCloud Control.
 
@@ -35,7 +35,7 @@ Hvis en måling mangler, så hent **Download diagnostik** fra integrationen. Dia
 
 ## Udvikling
 
-Fra projektets rod med Home Assistant Core installeret kan tests køres med `python -m unittest discover -s tests -v`. Version 0.1.0 er testet med en simuleret StokerCloud-server på Home Assistant Core 2025.10.0 og 2026.12.0. Verifikation på en fysisk V10.0527-styring udestår. Testene bruger lokale eksempeldata. Den integrerede test starter et isoleret Home Assistant-miljø med en simuleret StokerCloud-server og ændrer ikke et fysisk fyr.
+Fra projektets rod med Home Assistant Core installeret kan tests køres med `python -m unittest discover -s tests -v`. Integrationen er testet med en simuleret StokerCloud-server på Home Assistant Core 2025.10.0 og 2026.12.0. Verifikation på en fysisk V10.0527-styring udestår. Testene bruger lokale eksempeldata. Den integrerede test starter et isoleret Home Assistant-miljø med en simuleret StokerCloud-server og ændrer ikke et fysisk fyr.
 
 - [V2-dataformat med eksempel](https://github.com/KristianOellegaard/stokercloud-client/wiki/Adding-additional-information)
 - [NBE-feltnavne i PellMon](https://github.com/motoz/PellMon/blob/master/src/Pellmonsrv/plugins/nbecom/nbeprotocol/language/lang.uk.prop)

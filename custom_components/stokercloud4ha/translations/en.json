@@ -1,0 +1,147 @@
+{
+  "title": "StokerCloud4HA",
+  "config": {
+    "step": {
+      "user": {
+        "title": "StokerCloud4HA",
+        "description": "Enter your StokerCloud login. Leave the password empty for guest access. Controls require write permission. Re-enter the password when changing these settings.",
+        "data": {
+          "serial": "Controller serial number",
+          "username": "StokerCloud username",
+          "password": "StokerCloud password",
+          "enable_controls": "Enable boiler controls"
+        }
+      },
+      "reconfigure": {
+        "title": "Change access",
+        "description": "Enter your StokerCloud login. Leave the password empty for guest access. Controls require write permission. Re-enter the password when changing these settings.",
+        "data": {
+          "serial": "Controller serial number",
+          "username": "StokerCloud username",
+          "password": "StokerCloud password",
+          "enable_controls": "Enable boiler controls"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "Enter your StokerCloud login. Leave the password empty for guest access. Controls require write permission. Re-enter the password when changing these settings.",
+        "data": {
+          "serial": "Controller serial number",
+          "username": "StokerCloud username",
+          "password": "StokerCloud password",
+          "enable_controls": "Enable boiler controls"
+        }
+      }
+    },
+    "error": {
+      "invalid_input": "Enter a numeric serial number and a username.",
+      "wrong_controller": "The serial number does not match this controller.",
+      "invalid_auth": "StokerCloud rejected the login.",
+      "no_write_access": "The session has no confirmed write access. Check the credentials or turn off controls.",
+      "cannot_connect": "Unable to retrieve valid controller data from StokerCloud.",
+      "offline": "StokerCloud reports the boiler offline."
+    },
+    "abort": {
+      "already_configured": "This controller is already configured.",
+      "reauth_successful": "Credentials updated.",
+      "reconfigure_successful": "Access updated.",
+      "wrong_account": "The serial number does not match this controller."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "boiler": {
+        "name": "Boiler temperature"
+      },
+      "target": {
+        "name": "Boiler target temperature"
+      },
+      "flue": {
+        "name": "Flue temperature"
+      },
+      "shaft": {
+        "name": "Drop-shaft temperature"
+      },
+      "return_temp": {
+        "name": "Return temperature"
+      },
+      "outside": {
+        "name": "External temperature"
+      },
+      "dhw": {
+        "name": "Hot water temperature"
+      },
+      "dhw_target": {
+        "name": "Hot water target"
+      },
+      "power": {
+        "name": "Heat output"
+      },
+      "load": {
+        "name": "Output percentage"
+      },
+      "light": {
+        "name": "Photocell"
+      },
+      "oxygen": {
+        "name": "Measured oxygen"
+      },
+      "oxygen_target": {
+        "name": "Target oxygen"
+      },
+      "flow": {
+        "name": "Water flow"
+      },
+      "hopper": {
+        "name": "Reported hopper content"
+      },
+      "auger": {
+        "name": "Auger calibration"
+      },
+      "consumption_day": {
+        "name": "Controller daily consumption"
+      },
+      "consumption_total": {
+        "name": "Total pellet consumption"
+      },
+      "consumption_area": {
+        "name": "Daily consumption per m²"
+      },
+      "state_code": {
+        "name": "Operating code"
+      },
+      "access": {
+        "name": "StokerCloud access",
+        "state": {
+          "read_only": "Read only",
+          "write": "Write access",
+          "unknown": "Unknown permission"
+        }
+      }
+    },
+    "binary_sensor": {
+      "running": {
+        "name": "Running"
+      },
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "button": {
+      "start": {
+        "name": "Start boiler"
+      },
+      "stop": {
+        "name": "Stop boiler"
+      }
+    },
+    "number": {
+      "set_target": {
+        "name": "Set boiler target"
+      },
+      "set_hopper": {
+        "name": "Set hopper content"
+      }
+    }
+  }
+}

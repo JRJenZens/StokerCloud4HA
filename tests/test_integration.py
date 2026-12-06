@@ -1,0 +1,214 @@
+"""Public V2 formats, isolated HTTP and Home Assistant regression tests."""
+import copy
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from aiohttp import ClientSession, web
+from aiohttp.test_utils import TestServer
+from homeassistant import bootstrap, config_entries, core, loader
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.stokercloud4ha import api
+from custom_components.stokercloud4ha.readings import decode, OfflineError, SCREEN
+
+SERIAL = "33333"
+FIXTURE = {
+    "serial": SERIAL, "notconnected": 0,
+    "frontdata": [{"id": "boilertemp", "value": "66,2"},
+                  {"id": "hoppercontent", "value": "-12.0"}],
+    "boilerdata": [{"id": 2, "value": "70"}, {"id": "3", "value": 152},
+                   {"id": "7", "value": 35}, {"id": "12", "value": 9.4}],
+    "hopperdata": [{"id": "2", "value": 660}, {"id": 3, "value": "2.486"},
+                   {"id": 4, "value": 1234}],
+    "miscdata": {"running": 1, "alarm": 0, "output": 7.2, "outputpct": "48",
+                 "state": {"value": "state_5"}},
+}
+
+
+class ReadingsTest(unittest.TestCase):
+    def test_explicit_target_without_frontdata_target(self):
+        values = decode(FIXTURE).values
+        self.assertEqual((values["boiler"], values["target"], values["flue"]), (66.2, 70, 152))
+        self.assertEqual((values["running"], values["alarm"]), (True, False))
+        self.assertEqual((values["auger"], values["hopper"]), (660, -12))
+        self.assertIn("b1,2,b2,3", SCREEN)
+
+    def test_unavailable_target_does_not_copy_actual(self):
+        data = copy.deepcopy(FIXTURE)
+        data["boilerdata"][0]["value"] = "N/A"
+        self.assertIsNone(decode(data).values["target"])
+        data["frontdata"].append({"id": "-wantedboilertemp", "value": "64,5"})
+        self.assertEqual(decode(data).values["target"], 64.5)
+
+    def test_sensor_markers_zero_and_missing(self):
+        data = copy.deepcopy(FIXTURE)
+        data["boilerdata"].extend([{"id": 17, "value": 999.9}, {"id": 10, "value": "NaN"}])
+        data["miscdata"].update(running="0", alarm="invalid", output=0, outputpct="inf")
+        values = decode(data).values
+        self.assertEqual((values["running"], values["power"]), (False, 0))
+        for key in ("alarm", "flow", "load", "return_temp"):
+            self.assertIsNone(values[key])
+
+    def test_offline(self):
+        with self.assertRaises(OfflineError):
+            decode({"notconnected": "1"})
+
+
+class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
+    """Run real HA config flows, discovery, polling and writes against a local test server."""
+
+    async def asyncSetUp(self):
+        self.payload = copy.deepcopy(FIXTURE)
+        self.logins = self.reads = 0
+        self.writes = []
+        self.reply = {"status": 0}
+        self.expired = False
+        self.report_change = True
+        self.account_scope = "full"
+
+        app = web.Application()
+        app.router.add_post("/login.php", self.login)
+        app.router.add_get("/controllerdata2.php", self.read)
+        app.router.add_post("/updatevalue.php", self.write)
+        self.server = TestServer(app)
+        await self.server.start_server()
+        self.addAsyncCleanup(self.server.close)
+        local_session = ClientSession()
+        self.addAsyncCleanup(local_session.close)
+        session_patch = patch("custom_components.stokercloud4ha.async_get_clientsession",
+                              return_value=local_session)
+        session_patch.start()
+        self.addCleanup(session_patch.stop)
+        self.env = patch.object(api, "BASE", str(self.server.make_url("/")))
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        root = Path(__file__).resolve().parents[1]
+        (Path(self.folder.name) / "custom_components").symlink_to(root / "custom_components")
+        self.hass = core.HomeAssistant(self.folder.name)
+        self.hass.config.skip_pip = True
+        self.hass.config.time_zone = "Europe/Copenhagen"
+        loader.async_setup(self.hass)
+        self.hass.config_entries = config_entries.ConfigEntries(self.hass, {})
+        await bootstrap.async_load_base_functionality(self.hass)
+        self.addAsyncCleanup(self.hass.async_stop, force=True)
+
+    async def login(self, req):
+        self.logins += 1
+        if req.query.get("password") == "incorrect":
+            return web.json_response({"status": 1, "message": "invalid login"})
+        return web.json_response({"status": 0, "token": "test-session",
+                                  "credentials": self.account_scope if req.query.get("password") else "readonly"})
+
+    async def read(self, req):
+        self.reads += 1
+        if self.expired:
+            self.expired = False
+            return web.json_response({"status": 1, "message": "invalid token"})
+        if req.query.get("token") != "test-session":
+            return web.Response(status=401)
+        return web.json_response(self.payload)
+
+    async def write(self, req):
+        body = await req.post()
+        field = req.query.get("name") or body.get("name")
+        self.writes.append((field, body.get("value")))
+        if self.reply.get("status") == 0 and self.report_change:
+            if field == "boiler.temp":
+                self.payload["boilerdata"][0]["value"] = body["value"]
+            elif field == "hopper.content":
+                self.payload["frontdata"][1]["value"] = body["value"]
+            elif field in ("misc.start", "misc.stop"):
+                self.payload["miscdata"]["running"] = int(field == "misc.start")
+        return web.json_response(self.reply)
+
+    async def setup_flow(self, password="", writes=False, serial=SERIAL):
+        flow = self.hass.config_entries.flow
+        result = await flow.async_init("stokercloud4ha", context={"source": "user"})
+        self.assertEqual(result["type"], "form")
+        return await flow.async_configure(result["flow_id"], {
+            "serial": serial, "username": "fixture", "password": password, "enable_controls": writes,
+        })
+
+    async def configured(self, **kw):
+        result = await self.setup_flow(**kw)
+        self.assertEqual(result["type"], "create_entry", result.get("errors"))
+        await self.hass.async_block_till_done()
+        entry = result["result"]
+        self.assertEqual(entry.state, config_entries.ConfigEntryState.LOADED)
+        return entry
+
+    def entity(self, platform, key):
+        return er.async_get(self.hass).async_get_entity_id(platform, "stokercloud4ha", f"{SERIAL}_{key}")
+
+    async def test_guest_sensor_discovery_and_expiry(self):
+        entry = await self.configured()
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "target")).state, "70.0")
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "access")).state, "read_only")
+        self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "running")).state, "on")
+        self.assertIsNone(self.entity("button", "start"))
+        self.assertIsNone(self.entity("sensor", "return_temp"))
+        self.expired = True
+        self.payload["boilerdata"].append({"id": "17", "value": "52.5"})
+        logins_before = self.logins
+        await entry.runtime_data.async_refresh()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.logins, logins_before + 1)
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "return_temp")).state, "52.5")
+        self.payload["notconnected"] = 1
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "running")).state, "unavailable")
+        self.assertEqual(self.writes, [])
+
+    async def test_setup_checks_credentials_scope_and_identity(self):
+        self.assertEqual((await self.setup_flow(password="incorrect"))["errors"]["base"], "invalid_auth")
+        self.assertEqual((await self.setup_flow(writes=True))["errors"]["base"], "no_write_access")
+        self.assertEqual((await self.setup_flow(serial="11111"))["errors"]["serial"], "wrong_controller")
+        self.assertEqual(self.writes, [])
+
+    async def test_owner_control_readback_and_rejection(self):
+        from homeassistant.exceptions import HomeAssistantError
+        entry = await self.configured(password="test-only", writes=True)
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "access")).state, "write")
+        self.assertEqual(self.writes, [])
+        async def set_target(value):
+            await self.hass.services.async_call("number", "set_value", {
+                "entity_id": self.entity("number", "set_target"), "value": value}, blocking=True)
+        await set_target(71)
+        self.assertEqual(self.writes, [("boiler.temp", "71")])
+        self.assertEqual(self.hass.states.get(self.entity("number", "set_target")).state, "71.0")
+        self.reply = {"status": 3, "message": "denied"}
+        with self.assertRaises(HomeAssistantError):
+            await set_target(72)
+        self.reply = {"status": 0}
+        self.report_change = False
+        with self.assertRaises(HomeAssistantError):
+            await set_target(73)
+        self.assertEqual(self.hass.states.get(self.entity("number", "set_target")).state, "71.0")
+        self.report_change = True
+        await self.hass.services.async_call("button", "press", {
+            "entity_id": self.entity("button", "stop")}, blocking=True)
+        self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "running")).state, "off")
+        count = len(self.writes)
+        self.payload["serial"] = "99999"
+        with self.assertRaises(HomeAssistantError):
+            await set_target(74)
+        self.assertEqual(len(self.writes), count)
+        await self.hass.config_entries.async_unload(entry.entry_id)
+
+    async def test_guest_can_reconfigure_to_owner(self):
+        entry = await self.configured()
+        flow = self.hass.config_entries.flow
+        result = await flow.async_init("stokercloud4ha", context={
+            "source": "reconfigure", "entry_id": entry.entry_id})
+        result = await flow.async_configure(result["flow_id"], {
+            "serial": SERIAL, "username": "fixture", "password": "test-only", "enable_controls": True,
+        })
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        await self.hass.async_block_till_done()
+        self.assertIsNotNone(self.entity("button", "start"))
+        self.assertEqual(entry.unique_id, SERIAL)
+        self.assertEqual(self.writes, [])

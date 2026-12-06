@@ -1,0 +1,13 @@
+{
+  "domain": "stokercloud4ha",
+  "name": "StokerCloud4HA",
+  "codeowners": [
+    "@JRJenZens"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/JRJenZens/StokerCloud4HA",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/JRJenZens/StokerCloud4HA/issues",
+  "version": "0.1.0"
+}

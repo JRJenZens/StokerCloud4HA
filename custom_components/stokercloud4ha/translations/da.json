@@ -1,0 +1,147 @@
+{
+  "title": "StokerCloud4HA",
+  "config": {
+    "step": {
+      "user": {
+        "title": "StokerCloud4HA",
+        "description": "Brug dit StokerCloud-login. Lad adgangskoden være tom for gæsteadgang. Styring kræver skriverettighed. Ved ændring skal adgangskoden indtastes igen.",
+        "data": {
+          "serial": "Styringens serienummer",
+          "username": "StokerCloud-brugernavn",
+          "password": "StokerCloud-adgangskode",
+          "enable_controls": "Aktivér betjening af fyret"
+        }
+      },
+      "reconfigure": {
+        "title": "Skift adgang",
+        "description": "Brug dit StokerCloud-login. Lad adgangskoden være tom for gæsteadgang. Styring kræver skriverettighed. Ved ændring skal adgangskoden indtastes igen.",
+        "data": {
+          "serial": "Styringens serienummer",
+          "username": "StokerCloud-brugernavn",
+          "password": "StokerCloud-adgangskode",
+          "enable_controls": "Aktivér betjening af fyret"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log ind igen",
+        "description": "Brug dit StokerCloud-login. Lad adgangskoden være tom for gæsteadgang. Styring kræver skriverettighed. Ved ændring skal adgangskoden indtastes igen.",
+        "data": {
+          "serial": "Styringens serienummer",
+          "username": "StokerCloud-brugernavn",
+          "password": "StokerCloud-adgangskode",
+          "enable_controls": "Aktivér betjening af fyret"
+        }
+      }
+    },
+    "error": {
+      "invalid_input": "Angiv et numerisk serienummer og et brugernavn.",
+      "wrong_controller": "Serienummeret passer ikke til denne styring.",
+      "invalid_auth": "StokerCloud afviste login.",
+      "no_write_access": "Sessionen giver ikke bekræftet skriveadgang. Kontrollér login eller slå betjening fra.",
+      "cannot_connect": "Kunne ikke hente gyldige driftsdata fra StokerCloud.",
+      "offline": "StokerCloud melder fyret offline."
+    },
+    "abort": {
+      "already_configured": "Styringen er allerede tilføjet.",
+      "reauth_successful": "Login er opdateret.",
+      "reconfigure_successful": "Adgangen er opdateret.",
+      "wrong_account": "Serienummeret passer ikke til denne styring."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "boiler": {
+        "name": "Kedeltemperatur"
+      },
+      "target": {
+        "name": "Ønsket kedeltemperatur"
+      },
+      "flue": {
+        "name": "Røgtemperatur"
+      },
+      "shaft": {
+        "name": "Skakttemperatur"
+      },
+      "return_temp": {
+        "name": "Returtemperatur"
+      },
+      "outside": {
+        "name": "Ekstern temperatur"
+      },
+      "dhw": {
+        "name": "Varmtvandstemperatur"
+      },
+      "dhw_target": {
+        "name": "Ønsket varmtvandstemperatur"
+      },
+      "power": {
+        "name": "Effekt"
+      },
+      "load": {
+        "name": "Ydelse"
+      },
+      "light": {
+        "name": "Fotocelle"
+      },
+      "oxygen": {
+        "name": "Aktuelt iltniveau"
+      },
+      "oxygen_target": {
+        "name": "Ønsket iltniveau"
+      },
+      "flow": {
+        "name": "Vandflow"
+      },
+      "hopper": {
+        "name": "Rapporteret magasinindhold"
+      },
+      "auger": {
+        "name": "Sneglens ydelse"
+      },
+      "consumption_day": {
+        "name": "Døgnforbrug fra styringen"
+      },
+      "consumption_total": {
+        "name": "Samlet pilleforbrug"
+      },
+      "consumption_area": {
+        "name": "Forbrug pr. m² i døgnet"
+      },
+      "state_code": {
+        "name": "Driftskode"
+      },
+      "access": {
+        "name": "StokerCloud-adgang",
+        "state": {
+          "read_only": "Læseadgang",
+          "write": "Skriveadgang",
+          "unknown": "Ukendt rettighed"
+        }
+      }
+    },
+    "binary_sensor": {
+      "running": {
+        "name": "I drift"
+      },
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "button": {
+      "start": {
+        "name": "Start fyr"
+      },
+      "stop": {
+        "name": "Stop fyr"
+      }
+    },
+    "number": {
+      "set_target": {
+        "name": "Indstil kedeltemperatur"
+      },
+      "set_hopper": {
+        "name": "Registrér magasinindhold"
+      }
+    }
+  }
+}

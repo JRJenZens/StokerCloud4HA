@@ -117,11 +117,11 @@ class StokerCloud:
         async with self._lock:
             return await self._read_with_login()
 
-    async def command(self, field, value):
+    async def command(self, field, value, *, alarm_state=None):
         # A fresh read binds the active login to the configured boiler. Never
         # repeat a write after a timeout: the controller could have received it.
         async with self._lock:
-            await self._read_with_login()
+            snapshot = await self._read_with_login()
             if not self.can_write:
                 raise WriteAccessDenied("Den aktuelle StokerCloud-session har kun læseadgang.")
             params = {"token": self._token, "name": field}
@@ -131,6 +131,9 @@ class StokerCloud:
                 params = {}
             elif field == "boiler.temp":
                 params["menu"] = field
+            elif field == "misc.reset_alarm":
+                if snapshot.values["alarm"] is not True or snapshot.values["state_code"] != alarm_state:
+                    raise CloudError("Alarmtilstanden har ændret sig. Kontrollér fyret igen.")
             elif field not in ("misc.start", "misc.stop"):
                 raise CloudError("Ukendt kommando.")
             try:

@@ -133,6 +133,9 @@
       },
       "stop": {
         "name": "Stop fyr"
+      },
+      "reset_alarm": {
+        "name": "Afstil alarm"
       }
     },
     "number": {
@@ -142,6 +145,20 @@
       "set_hopper": {
         "name": "Registrér magasinindhold"
       }
+    }
+  },
+  "exceptions": {
+    "manual_reset": {
+      "message": "Tryk manuelt på knappen, mens du står ved fyret."
+    },
+    "reset_unavailable": {
+      "message": "Afstilling kræver en aktiv alarm. Der kan allerede være en afstilling i gang."
+    },
+    "confirm_reset": {
+      "message": "Kontrollér årsagen, mens du står ved fyret. Bekræft afstillingen ved at trykke igen efter 2 sekunder og inden for 30 sekunder."
+    },
+    "reset_pending": {
+      "message": "StokerCloud har modtaget kommandoen. Styringen har endnu ikke meldt alarmen afstillet. Kontrollér fyret."
     }
   }
 }

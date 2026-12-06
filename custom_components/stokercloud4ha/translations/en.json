@@ -133,6 +133,9 @@
       },
       "stop": {
         "name": "Stop boiler"
+      },
+      "reset_alarm": {
+        "name": "Reset alarm"
       }
     },
     "number": {
@@ -142,6 +145,20 @@
       "set_hopper": {
         "name": "Set hopper content"
       }
+    }
+  },
+  "exceptions": {
+    "manual_reset": {
+      "message": "Press the button manually while standing beside the boiler."
+    },
+    "reset_unavailable": {
+      "message": "Reset is available only for an active alarm. A reset may already be in progress."
+    },
+    "confirm_reset": {
+      "message": "Check the cause while standing beside the boiler. To confirm the reset, press again after 2 seconds and within 30 seconds."
+    },
+    "reset_pending": {
+      "message": "StokerCloud accepted the command. The controller has not yet confirmed that the alarm cleared. Check the boiler."
     }
   }
 }

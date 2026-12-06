@@ -122,6 +122,8 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
                 self.payload["boilerdata"][0]["value"] = body["value"]
             elif field == "hopper.content":
                 self.payload["frontdata"][1]["value"] = body["value"]
+            elif field == "misc.reset_alarm":
+                self.payload["miscdata"]["alarm"] = 0
             elif field in ("misc.start", "misc.stop"):
                 self.payload["miscdata"]["running"] = int(field == "misc.start")
         return web.json_response(self.reply)
@@ -151,6 +153,7 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.states.get(self.entity("sensor", "access")).state, "read_only")
         self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "running")).state, "on")
         self.assertIsNone(self.entity("button", "start"))
+        self.assertIsNone(self.entity("button", "reset_alarm"))
         self.assertIsNone(self.entity("sensor", "return_temp"))
         self.expired = True
         self.payload["boilerdata"].append({"id": "17", "value": "52.5"})
@@ -213,6 +216,84 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
             await set_target(74)
         self.assertEqual(len(self.writes), count)
         await self.hass.config_entries.async_unload(entry.entry_id)
+
+    async def test_manual_alarm_reset(self):
+        from homeassistant.auth import auth_manager_from_config
+        from homeassistant.auth.const import GROUP_ID_ADMIN
+        from homeassistant.exceptions import HomeAssistantError
+
+        entry = await self.configured(password="test-only", writes=True)
+        self.hass.auth = await auth_manager_from_config(self.hass, [], [])
+        owner = await self.hass.auth.async_create_user("Operator", group_ids=[GROUP_ID_ADMIN])
+        other = await self.hass.auth.async_create_user("Another operator", group_ids=[GROUP_ID_ADMIN])
+        button = self.entity("button", "reset_alarm")
+        self.assertEqual(self.hass.states.get(button).state, "unavailable")
+
+        async def press(user=None, parent=None):
+            await self.hass.services.async_call(
+                "button", "press", {"entity_id": button}, blocking=True,
+                context=core.Context(user_id=user.id if user else None, parent_id=parent),
+            )
+
+        self.payload["miscdata"]["alarm"] = 1
+        await entry.runtime_data.async_refresh()
+        self.assertNotEqual(self.hass.states.get(button).state, "unavailable")
+        with self.assertRaises(HomeAssistantError) as err:
+            await press()
+        self.assertEqual(err.exception.translation_key, "manual_reset")
+        with self.assertRaises(HomeAssistantError) as err:
+            await press(owner, "automation")
+        self.assertEqual(err.exception.translation_key, "manual_reset")
+        with patch("custom_components.stokercloud4ha.button.monotonic") as clock:
+            for now, user in [(10, owner), (11, owner), (14, other), (15, owner), (50, owner)]:
+                clock.return_value = now
+                with self.assertRaises(HomeAssistantError) as err:
+                    await press(user)
+                self.assertEqual(err.exception.translation_key, "confirm_reset")
+            self.assertEqual(self.writes, [])
+            clock.return_value = 55
+            await press(owner)
+        self.assertEqual(self.writes, [("misc.reset_alarm", "1")])
+        self.assertEqual(self.hass.states.get(button).state, "unavailable")
+        self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "alarm")).state, "off")
+
+    async def test_alarm_recheck_and_delayed_readback(self):
+        from homeassistant.auth import auth_manager_from_config
+        from homeassistant.exceptions import HomeAssistantError
+
+        self.payload["miscdata"]["alarm"] = 1
+        entry = await self.configured(password="test-only", writes=True)
+        self.hass.auth = await auth_manager_from_config(self.hass, [], [])
+        owner = await self.hass.auth.async_create_user("Operator")
+        button = self.entity("button", "reset_alarm")
+
+        async def press():
+            await self.hass.services.async_call(
+                "button", "press", {"entity_id": button}, blocking=True,
+                context=core.Context(user_id=owner.id),
+            )
+
+        with patch("custom_components.stokercloud4ha.button.monotonic") as clock:
+            clock.return_value = 100
+            with self.assertRaises(HomeAssistantError):
+                await press()
+            # Simulate the controller changing between confirmation and the next poll.
+            self.payload["miscdata"]["state"]["value"] = "state_43"
+            clock.return_value = 104
+            with self.assertRaises(HomeAssistantError):
+                await press()
+            self.assertEqual(self.writes, [])
+            await entry.runtime_data.async_refresh()
+            self.report_change = False
+            clock.return_value = 110
+            with self.assertRaises(HomeAssistantError):
+                await press()
+            clock.return_value = 113
+            with self.assertRaises(HomeAssistantError) as err:
+                await press()
+            self.assertEqual(err.exception.translation_key, "reset_pending")
+            self.assertEqual(self.writes, [("misc.reset_alarm", "1")])
+            self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "alarm")).state, "on")
 
     async def test_guest_can_reconfigure_to_owner(self):
         entry = await self.configured()

@@ -36,11 +36,11 @@ class StokerCloudCoordinator(DataUpdateCoordinator[Snapshot]):
         except (CloudError, OfflineError) as err:
             raise UpdateFailed(str(err)) from None
 
-    async def send_command(self, field, value):
+    async def send_command(self, field, value, *, alarm_state=None):
         if not self.enable_controls:
             raise HomeAssistantError("Styring er slået fra i integrationen.")
         try:
-            await self.client.command(field, value)
+            await self.client.command(field, value, alarm_state=alarm_state)
         except (CloudError, OfflineError) as err:
             raise HomeAssistantError(str(err)) from None
         # Always publish a real read-back, even when the change is still pending.

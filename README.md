@@ -8,6 +8,8 @@ Følg dit NBE-pillefyr i Home Assistant via StokerCloud. På fyrets enhedsside k
 
 ## Installation med HACS
 
+![StokerCloud4HA med sky- og flammeikonet i Home Assistant Marketplace](docs/images/marketplace.png)
+
 1. [Åbn StokerCloud4HA i HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=JRJenZens&repository=StokerCloud4HA&category=integration), og vælg **Download**. Du kan også tilføje `https://github.com/JRJenZens/StokerCloud4HA` som et brugerdefineret repository af typen **Integration**.
 2. Genstart Home Assistant. Åbn **Indstillinger → Enheder og tjenester → Tilføj integration → StokerCloud4HA**.
 3. Indtast fyrstyringens serienummer og dit StokerCloud-brugernavn. For gæsteadgang kan du lade adgangskoden være tom. Med et ejerlogin kan du indtaste adgangskoden og vælge **Aktivér betjening**. Du kan også gøre det senere via **Omkonfigurer**.
@@ -36,7 +38,11 @@ Integrationen spørger samlet efter målingerne hvert 30. sekund. Den tilføjer 
 
 Ved ny installation er alle tre valg slået fra. En opgradering bevarer eksisterende målinger og dine tidligere valg for VVB. Fravælger du udstyr, deaktiveres de tilhørende sensorer. Vælger du det igen, genbruges deres entitets-id’er. Driftskoden kan vises under **Diagnostik**.
 
-Den ønskede kedeltemperatur læses fra det specifikt bestilte kedelfelt 2 eller styringens frontdata. Hvis begge mangler, er værdien ukendt. Et nul kan være en reel måling eller styringens visning for en umonteret føler. Du kan deaktivere de relevante entiteter på enhedssiden. Skakttemperatur læses direkte fra kedelfelt 7 uden skalering. Røgtemperatur er et separat felt (3). Værdien −99 °C i røgfeltet vises som utilgængelig. Negativ magasinbeholdning gengives som rapporteret. Døgnforbruget er styringens egen tæller. Betydningen af perioden kan variere med firmware.
+![Indstillinger for varmtvandsbeholder, flowmåler, returtemperaturføler og driftskode i Home Assistant](docs/images/udstyr.png)
+
+**Røgtemperatur** læses fra kedelfelt 3. Sender styringen −99 °C, vises sensoren midlertidigt som *Utilgængelig*. Så snart styringen sender en gyldig temperatur, vises den på samme sensor ved næste aflæsning. **Skakttemperatur** læses direkte fra kedelfelt 7 uden skalering.
+
+Den ønskede kedeltemperatur læses fra det specifikt bestilte kedelfelt 2 eller styringens frontdata. Hvis begge mangler, er værdien ukendt. Et nul kan være en reel måling eller styringens visning for en umonteret føler. Du kan deaktivere de relevante entiteter på enhedssiden. Negativ magasinbeholdning gengives som rapporteret. Døgnforbruget er styringens egen tæller. Betydningen af perioden kan variere med firmware.
 
 ## Betjening
 

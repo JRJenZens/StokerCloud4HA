@@ -178,6 +178,25 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "running")).state, "unavailable")
         self.assertEqual(self.writes, [])
 
+    async def test_flue_recovers_on_the_same_entity_after_a_reload(self):
+        entry = await self.configured()
+        entity_id = self.entity("sensor", "flue")
+        smoke_probe = next(row for row in self.payload["boilerdata"] if str(row["id"]) == "3")
+        self.assertEqual(self.hass.states.get(entity_id).state, "152.0")
+
+        smoke_probe["value"] = -99
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(self.hass.states.get(entity_id).state, "unavailable")
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.entity("sensor", "flue"), entity_id)
+
+        smoke_probe["value"] = 168
+        await entry.runtime_data.async_refresh()
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.hass.states.get(entity_id).state, "168.0")
+        self.assertEqual(self.writes, [])
+
     async def test_guest_form_accepts_only_visible_required_fields(self):
         import voluptuous as vol
 

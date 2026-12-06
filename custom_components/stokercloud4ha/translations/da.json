@@ -11,6 +11,8 @@
           "password": "StokerCloud-adgangskode",
           "enable_controls": "Aktivér betjening af fyret",
           "has_dhw_tank": "Varmtvandsbeholder tilsluttet",
+          "has_flow_meter": "Flowmåler tilsluttet",
+          "has_return_probe": "Returtemperaturføler tilsluttet",
           "show_state_code": "Vis driftskode under Diagnostik"
         }
       },
@@ -170,6 +172,8 @@
         "description": "Vælg de sensorer, du vil se for dette fyr.",
         "data": {
           "has_dhw_tank": "Varmtvandsbeholder tilsluttet",
+          "has_flow_meter": "Flowmåler tilsluttet",
+          "has_return_probe": "Returtemperaturføler tilsluttet",
           "show_state_code": "Vis driftskode under Diagnostik"
         }
       }

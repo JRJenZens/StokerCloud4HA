@@ -85,13 +85,14 @@ def decode(payload):
     weather = rows["weatherdata"].get
     status = misc.get("state")
     state_code = status.get("value") if isinstance(status, dict) else status
+    flue = first_number(boiler("3"), temperature=True)
     values = {
         "running": flag(misc.get("running")),
         "alarm": flag(misc.get("alarm")),
         "state_code": state_code if isinstance(state_code, str) and state_code.startswith("state_") else None,
         "boiler": first_number(front("boilertemp"), boiler("1"), temperature=True),
         "target": first_number(boiler("2"), front("-wantedboilertemp"), front("wantedboilertemp"), temperature=True),
-        "flue": first_number(boiler("3"), temperature=True),
+        "flue": None if flue == -99 else flue,
         "shaft": first_number(boiler("7"), temperature=True),
         "return_temp": first_number(boiler("17"), temperature=True),
         "outside": first_number(weather("7"), temperature=True),

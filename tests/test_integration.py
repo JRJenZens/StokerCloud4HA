@@ -51,6 +51,17 @@ class ReadingsTest(unittest.TestCase):
         for key in ("alarm", "flow", "load", "return_temp"):
             self.assertIsNone(values[key])
 
+    def test_missing_smoke_temperature_is_independent_of_shaft(self):
+        data = copy.deepcopy(FIXTURE)
+        data["boilerdata"] = [{"id": 3, "value": "-99.0"}, {"id": 7, "value": "36"}]
+        data["weatherdata"] = [{"id": 7, "value": "-9.5"}]
+        values = decode(data).values
+        self.assertIsNone(values["flue"])
+        self.assertEqual(values["shaft"], 36)
+        self.assertEqual(values["outside"], -9.5)
+        data["boilerdata"][0]["value"] = "174"
+        self.assertEqual(decode(data).values["flue"], 174)
+
     def test_offline(self):
         with self.assertRaises(OfflineError):
             decode({"notconnected": "1"})
@@ -148,7 +159,7 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
         return er.async_get(self.hass).async_get_entity_id(platform, "stokercloud4ha", f"{SERIAL}_{key}")
 
     async def test_guest_sensor_discovery_and_expiry(self):
-        entry = await self.configured()
+        entry = await self.configured(has_return_probe=True)
         self.assertEqual(self.hass.states.get(self.entity("sensor", "target")).state, "70.0")
         self.assertEqual(self.hass.states.get(self.entity("sensor", "access")).state, "read_only")
         self.assertEqual(self.hass.states.get(self.entity("binary_sensor", "running")).state, "on")
@@ -254,6 +265,33 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.states.get(target).state, "60.0")
         self.assertEqual(registry.async_get(dhw).disabled_by, er.RegistryEntryDisabler.USER)
         self.assertIsNone(self.hass.states.get(code))
+
+    async def test_optional_flow_and_return_are_independent(self):
+        self.payload["boilerdata"].extend([{"id": 10, "value": "0"}, {"id": 17, "value": "51"}])
+        self.payload["dhwdata"] = [{"id": 1, "value": "53"}]
+        entry = await self.configured(has_flow_meter=True)
+        flow_id = self.entity("sensor", "flow")
+        self.assertEqual(self.hass.states.get(flow_id).state, "0.0")
+        self.assertIsNone(self.entity("sensor", "return_temp"))
+        self.assertIsNone(self.entity("sensor", "dhw"))
+
+        manager = self.hass.config_entries.options
+        form = await manager.async_init(entry.entry_id, context={"source": "user"})
+        await manager.async_configure(form["flow_id"], {
+            "has_flow_meter": False, "has_return_probe": True, "has_dhw_tank": True,
+        })
+        await self.hass.async_block_till_done()
+        self.assertIsNone(self.hass.states.get(flow_id))
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "return_temp")).state, "51.0")
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "dhw")).state, "53.0")
+
+        self.hass.config_entries.async_update_entry(entry, options={"has_dhw_tank": False})
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.hass.states.get(flow_id).state, "0.0")
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "return_temp")).state, "51.0")
+        self.assertIsNone(self.hass.states.get(self.entity("sensor", "dhw")))
+        self.assertEqual(self.writes, [])
 
     async def test_initial_tank_choice_and_legacy_entries(self):
         self.payload["dhwdata"] = [{"id": 1, "value": 42}]

@@ -8,13 +8,14 @@ from homeassistant.helpers.selector import BooleanSelector, TextSelector, TextSe
 
 from . import make_client
 from .api import CloudError, LoginError, WrongController
-from .const import CONF_DHW, CONF_SERIAL, CONF_STATE_CODE, CONF_WRITES, DOMAIN
+from .const import CONF_SERIAL, CONF_STATE_CODE, CONF_WRITES, DOMAIN, EQUIPMENT_OPTIONS
 from .readings import OfflineError
 
 
 def sensor_fields(defaults, *, existing):
     return {
-        vol.Optional(CONF_DHW, default=defaults.get(CONF_DHW, existing)): BooleanSelector(),
+        **{vol.Optional(key, default=defaults.get(key, existing)): BooleanSelector()
+           for key in EQUIPMENT_OPTIONS},
         vol.Optional(CONF_STATE_CODE, default=defaults.get(CONF_STATE_CODE, False)): BooleanSelector(),
     }
 
@@ -82,7 +83,7 @@ class StokerCloudFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             return self.async_update_reload_and_abort(entry, data=data)
                         self._abort_if_unique_id_configured()
                         options = {
-                            CONF_DHW: data.pop(CONF_DHW, False),
+                            **{key: data.pop(key, False) for key in EQUIPMENT_OPTIONS},
                             CONF_STATE_CODE: data.pop(CONF_STATE_CODE, False),
                         }
                         return self.async_create_entry(

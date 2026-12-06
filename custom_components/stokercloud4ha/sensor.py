@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
 
-from .const import CONF_DHW, CONF_STATE_CODE, DOMAIN
+from .const import CONF_DHW, CONF_FLOW, CONF_RETURN, CONF_STATE_CODE, DOMAIN
 from .entity import StokerCloudEntity, discover_readings
 
 TEMPERATURE = ("°C", SensorDeviceClass.TEMPERATURE)
@@ -25,6 +25,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     optional_sensors = {
         "dhw": has_tank,
         "dhw_target": has_tank,
+        "flow": entry.options.get(CONF_FLOW, True),
+        "return_temp": entry.options.get(CONF_RETURN, True),
         "state_code": entry.options.get(CONF_STATE_CODE, False),
     }
     registry = er.async_get(hass)

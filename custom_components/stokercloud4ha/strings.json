@@ -11,6 +11,8 @@
           "password": "StokerCloud password",
           "enable_controls": "Enable boiler controls",
           "has_dhw_tank": "Hot water tank connected",
+          "has_flow_meter": "Flow meter connected",
+          "has_return_probe": "Return temperature probe connected",
           "show_state_code": "Show operating code under Diagnostics"
         }
       },
@@ -170,6 +172,8 @@
         "description": "Choose which sensors to show for this boiler.",
         "data": {
           "has_dhw_tank": "Hot water tank connected",
+          "has_flow_meter": "Flow meter connected",
+          "has_return_probe": "Return temperature probe connected",
           "show_state_code": "Show operating code under Diagnostics"
         }
       }

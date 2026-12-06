@@ -1,13 +1,17 @@
 # StokerCloud4HA
 
-Selvstændig Home Assistant-integration til NBE Blackstar via StokerClouds V2-grænseflade. Udviklet med V10.0527 som mål. Integrationsdomænet er `stokercloud4ha`, så den kan køre samtidig med NBE Stoker Cloud og StokerCloud Control.
+![StokerCloud4HA – NBE pillefyr i Home Assistant](docs/images/stokercloud4ha.webp)
+
+Følg dit NBE-pillefyr i Home Assistant via StokerCloud. På fyrets enhedsside kan du se drift, alarmer, temperaturer og pilleforbrug. Har du skriverettigheder, kan du også betjene fyret. Integrationen har dansk og engelsk brugerflade og er afprøvet med en Blackstar V10.0527.
+
+[Åbn i Home Assistant Marketplace / HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=JRJenZens&repository=StokerCloud4HA&category=integration) · [Seneste udgivelse](https://github.com/JRJenZens/StokerCloud4HA/releases/latest)
 
 ## Installation med HACS
 
 1. [Åbn StokerCloud4HA i HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=JRJenZens&repository=StokerCloud4HA&category=integration), og vælg **Download**. Du kan også tilføje `https://github.com/JRJenZens/StokerCloud4HA` som et brugerdefineret repository af typen **Integration**.
 2. Genstart Home Assistant. Åbn **Indstillinger → Enheder og tjenester → Tilføj integration → StokerCloud4HA**.
 3. Indtast fyrstyringens serienummer og dit StokerCloud-brugernavn. For gæsteadgang kan du lade adgangskoden være tom. Med et ejerlogin kan du indtaste adgangskoden og vælge **Aktivér betjening**. Du kan også gøre det senere via **Omkonfigurer**.
-4. Vælg **Varmtvandsbeholder tilsluttet**, hvis fyrstyringen er koblet til en beholder. **Vis driftskode under Diagnostik** er valgfri. Begge valg kan ændres senere med tandhjulet på integrationssiden.
+4. Markér det udstyr, der er tilsluttet fyrstyringen. Varmtvandsbeholder (VVB), flowmåler og returtemperaturføler vælges uafhængigt. Du kan ændre valgene senere under **StokerCloud4HA → Konfigurér**.
 5. Åbn enheden **Blackstar <serienummer>**. Sammenhold **I drift**, **Røgtemperatur**, **Kedeltemperatur (ønsket)** og **Sneglens ydelse** med StokerCloud. Diagnosesensoren **StokerCloud-adgang** viser, hvad serveren meldte ved login.
 
 Ved manuel installation henter du **Source code (zip)** fra [udgivelsen](https://github.com/JRJenZens/StokerCloud4HA/releases/latest). Kopiér mappen `custom_components/stokercloud4ha` til `/config/custom_components/stokercloud4ha` på Home Assistant, og fortsæt fra trin 2.
@@ -22,13 +26,23 @@ Integrationen spørger samlet efter målingerne hvert 30. sekund. Den tilføjer 
 - Ydelse i kW og procent, faktisk og ønsket ilt, fotocelle, driftskode, drift og alarm.
 - Magasinindhold, sneglens ydelse i gram pr. seks minutter, styringens døgnforbrug, samlet pilleforbrug og forbrug pr. m².
 
-Nye installationer opretter kun de to beholdersensorer, hvis varmtvandsbeholder er valgt. Ved opgradering beholder eksisterende installationer deres beholdersensorer, indtil valget ændres. Fravælger du dem senere, deaktiveres de med deres eksisterende entitets-id, så tilvalg kan gendanne dem. Driftskoden er skjult som standard. **I drift** og **Alarm** vises uafhængigt af disse valg.
+### Udstyr og sensorer
 
-Den ønskede kedeltemperatur læses fra det specifikt bestilte kedelfelt 2 eller styringens frontdata. Hvis begge mangler, er værdien ukendt. Et nul kan være en reel måling eller styringens visning for en umonteret føler. Du kan deaktivere de relevante entiteter på enhedssiden. Negativ magasinbeholdning gengives som rapporteret. Døgnforbruget er styringens egen tæller. Betydningen af perioden kan variere med firmware.
+| Udstyr valgt ved opsætning | Sensorer i Home Assistant |
+| --- | --- |
+| Varmtvandsbeholder (VVB) | Varmtvandstemperatur og Varmtvandstemperatur (ønsket) |
+| Flowmåler | Vandflow i L/h |
+| Returtemperaturføler | Returtemperatur i °C |
+
+Ved ny installation er alle tre valg slået fra. En opgradering bevarer eksisterende målinger og dine tidligere valg for VVB. Fravælger du udstyr, deaktiveres de tilhørende sensorer. Vælger du det igen, genbruges deres entitets-id’er. Driftskoden kan vises under **Diagnostik**.
+
+Den ønskede kedeltemperatur læses fra det specifikt bestilte kedelfelt 2 eller styringens frontdata. Hvis begge mangler, er værdien ukendt. Et nul kan være en reel måling eller styringens visning for en umonteret føler. Du kan deaktivere de relevante entiteter på enhedssiden. Skakttemperatur læses direkte fra kedelfelt 7 uden skalering. Røgtemperatur er et separat felt (3). Værdien −99 °C i røgfeltet vises som utilgængelig. Negativ magasinbeholdning gengives som rapporteret. Døgnforbruget er styringens egen tæller. Betydningen af perioden kan variere med firmware.
 
 ## Betjening
 
 Ved aktivt tilvalg og bekræftet skriverettighed vises separate knapper til start og stop samt talfelter til kedeltemperatur og magasinindhold. **I drift** viser styringens `running`-signal. Før en skrivekommando kontrolleres serienummer og adgang igen. En positiv HTTP-status alene tæller ikke som kvittering. Home Assistant læser data igen efter en kvittering. Hvis et tal endnu ikke er afspejlet i aflæsningen, bliver det meldt til brugeren. Kommandoer gentages ikke automatisk efter timeout. Opstart og nedlukning kan tage tid.
+
+![Udsnit af betjeningspanelet med Afstil alarm og Indstil kedeltemperatur](docs/images/betjening.png)
 
 ### Afstil alarm
 

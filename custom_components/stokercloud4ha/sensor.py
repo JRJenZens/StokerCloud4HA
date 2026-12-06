@@ -1,6 +1,8 @@
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
+from homeassistant.helpers import entity_registry as er
 
+from .const import CONF_DHW, CONF_STATE_CODE, DOMAIN
 from .entity import StokerCloudEntity, discover_readings
 
 TEMPERATURE = ("°C", SensorDeviceClass.TEMPERATURE)
@@ -19,7 +21,30 @@ TYPES = {
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    discover_readings(entry, TYPES, Measurement, async_add_entities)
+    has_tank = entry.options.get(CONF_DHW, True)
+    optional_sensors = {
+        "dhw": has_tank,
+        "dhw_target": has_tank,
+        "state_code": entry.options.get(CONF_STATE_CODE, False),
+    }
+    registry = er.async_get(hass)
+    for key, enabled in optional_sensors.items():
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.unique_id}_{key}")
+        if entity_id is None:
+            continue
+        record = registry.async_get(entity_id)
+        if not enabled:
+            if record.disabled_by is None:
+                registry.async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION)
+            # Older HA versions can leave a restored state after the platform unloads.
+            state = hass.states.get(entity_id)
+            if state is not None and state.attributes.get("restored"):
+                hass.states.async_remove(entity_id)
+        elif record.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
+            registry.async_update_entity(entity_id, disabled_by=None)
+
+    keys = [key for key in TYPES if optional_sensors.get(key, True)]
+    discover_readings(entry, keys, Measurement, async_add_entities)
     async_add_entities([AccessSensor(entry.runtime_data, "access")])
 
 
@@ -29,7 +54,9 @@ class Measurement(StokerCloudEntity, SensorEntity):
         self._attr_native_unit_of_measurement, self._attr_device_class = TYPES[key]
         if key == "consumption_total":
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        elif key != "state_code":
+        elif key == "state_code":
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        else:
             self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property

@@ -9,7 +9,9 @@
           "serial": "Controller serial number",
           "username": "StokerCloud username",
           "password": "StokerCloud password",
-          "enable_controls": "Enable boiler controls"
+          "enable_controls": "Enable boiler controls",
+          "has_dhw_tank": "Hot water tank connected",
+          "show_state_code": "Show operating code under Diagnostics"
         }
       },
       "reconfigure": {
@@ -159,6 +161,18 @@
     },
     "reset_pending": {
       "message": "StokerCloud accepted the command. The controller has not yet confirmed that the alarm cleared. Check the boiler."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Boiler sensors",
+        "description": "Choose which sensors to show for this boiler.",
+        "data": {
+          "has_dhw_tank": "Hot water tank connected",
+          "show_state_code": "Show operating code under Diagnostics"
+        }
+      }
     }
   }
 }

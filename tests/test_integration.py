@@ -128,12 +128,12 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
                 self.payload["miscdata"]["running"] = int(field == "misc.start")
         return web.json_response(self.reply)
 
-    async def setup_flow(self, password="", writes=False, serial=SERIAL):
+    async def setup_flow(self, password="", writes=False, serial=SERIAL, **sensor_options):
         flow = self.hass.config_entries.flow
         result = await flow.async_init("stokercloud4ha", context={"source": "user"})
         self.assertEqual(result["type"], "form")
         return await flow.async_configure(result["flow_id"], {
-            "serial": serial, "username": "fixture", "password": password, "enable_controls": writes,
+            "serial": serial, "username": "fixture", "password": password, "enable_controls": writes, **sensor_options,
         })
 
     async def configured(self, **kw):
@@ -216,6 +216,55 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
             await set_target(74)
         self.assertEqual(len(self.writes), count)
         await self.hass.config_entries.async_unload(entry.entry_id)
+
+    async def test_sensor_options_do_not_create_absent_equipment(self):
+        self.payload["dhwdata"] = [{"id": 1, "value": 55}, {"id": 2, "value": 60}]
+        entry = await self.configured()
+        for key in ("dhw", "dhw_target", "state_code"):
+            self.assertIsNone(self.entity("sensor", key))
+        self.assertIsNotNone(self.entity("sensor", "target"))
+        self.assertIsNotNone(self.entity("binary_sensor", "alarm"))
+
+        async def change(tank, state_code):
+            options = self.hass.config_entries.options
+            flow = await options.async_init(entry.entry_id, context={"source": "user"})
+            self.assertEqual(flow["type"], "form")
+            result = await options.async_configure(flow["flow_id"], {
+                "has_dhw_tank": tank, "show_state_code": state_code,
+            })
+            self.assertEqual(result["type"], "create_entry")
+            await self.hass.async_block_till_done()
+
+        await change(True, True)
+        registry = er.async_get(self.hass)
+        dhw = self.entity("sensor", "dhw")
+        target = self.entity("sensor", "dhw_target")
+        code = self.entity("sensor", "state_code")
+        self.assertEqual(self.hass.states.get(dhw).state, "55.0")
+        self.assertEqual(self.hass.states.get(target).state, "60.0")
+        self.assertEqual(registry.async_get(code).entity_category.value, "diagnostic")
+        self.assertEqual(self.hass.states.get(code).state, "state_5")
+        registry.async_update_entity(dhw, disabled_by=er.RegistryEntryDisabler.USER)
+        await change(False, False)
+        self.assertEqual(registry.async_get(dhw).disabled_by, er.RegistryEntryDisabler.USER)
+        for entity_id in (target, code):
+            self.assertEqual(registry.async_get(entity_id).disabled_by, er.RegistryEntryDisabler.INTEGRATION)
+            self.assertIsNone(self.hass.states.get(entity_id))
+        await change(True, False)
+        self.assertEqual(self.hass.states.get(target).state, "60.0")
+        self.assertEqual(registry.async_get(dhw).disabled_by, er.RegistryEntryDisabler.USER)
+        self.assertIsNone(self.hass.states.get(code))
+
+    async def test_initial_tank_choice_and_legacy_entries(self):
+        self.payload["dhwdata"] = [{"id": 1, "value": 42}]
+        entry = await self.configured(has_dhw_tank=True)
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "dhw")).state, "42.0")
+        self.assertIsNone(self.entity("sensor", "state_code"))
+        self.hass.config_entries.async_update_entry(entry, options={})
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.hass.states.get(self.entity("sensor", "dhw")).state, "42.0")
+        self.assertEqual(self.writes, [])
 
     async def test_manual_alarm_reset(self):
         from homeassistant.auth import auth_manager_from_config

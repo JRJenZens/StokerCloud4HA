@@ -9,7 +9,9 @@
           "serial": "Styringens serienummer",
           "username": "StokerCloud-brugernavn",
           "password": "StokerCloud-adgangskode",
-          "enable_controls": "Aktivér betjening af fyret"
+          "enable_controls": "Aktivér betjening af fyret",
+          "has_dhw_tank": "Varmtvandsbeholder tilsluttet",
+          "show_state_code": "Vis driftskode under Diagnostik"
         }
       },
       "reconfigure": {
@@ -159,6 +161,18 @@
     },
     "reset_pending": {
       "message": "StokerCloud har modtaget kommandoen. Styringen har endnu ikke meldt alarmen afstillet. Kontrollér fyret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Fyrets sensorer",
+        "description": "Vælg de sensorer, du vil se for dette fyr.",
+        "data": {
+          "has_dhw_tank": "Varmtvandsbeholder tilsluttet",
+          "show_state_code": "Vis driftskode under Diagnostik"
+        }
+      }
     }
   }
 }
